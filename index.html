@@ -52,6 +52,20 @@ body{margin:0;background:var(--page-bg);color:var(--color-fg);font:16px/1.6 var(
 .mbtn.primary{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
 .mbtn:focus-visible,.mclose:focus-visible{outline:2px solid var(--c0);outline-offset:2px}
 .mmsg{font-size:13.5px;color:var(--color-ok)}
+.mmsg.err{color:var(--color-bad)}
+.tbox{width:min(600px,100%);overflow:auto}
+.tdoc{font-size:14px;line-height:1.65;color:var(--color-fg-muted)}
+.tdoc p{margin:0 0 6px}.tdoc ol{margin:0;padding-left:20px}.tdoc li{margin:3px 0}
+.tdoc b{color:var(--color-fg)}.tdoc a{color:var(--c0)}
+.tdoc code{font-size:13px;background:rgba(127,127,127,.14);padding:1px 5px;border-radius:5px}
+.tinput{font:inherit;font-size:14px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg)}
+a.mbtn{text-decoration:none;display:inline-block}
+.upd-status{font-size:14px;color:var(--color-fg-muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.upd-status.ok{color:var(--color-ok)}.upd-status.err{color:var(--color-bad)}
+.upd-status a{color:var(--c0)}
+.busy .ic-upd{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.busy .ic-upd{animation:none}}
 .exporting .no-export{display:none!important}
 .exporting .panel,.exporting .card,.exporting .ncard,.exporting .pill,.exporting .seg{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--export-card)!important}
 .exporting .panel::after,.exporting .card::after,.exporting .ncard::after{display:none}
@@ -164,8 +178,10 @@ footer{font-size:13.5px;color:var(--color-fg-muted);text-align:center;padding:va
         <span class="pill"><span data-i18n="mCot">CFTC 持仓</span> <b id="m-cot">—</b></span>
         <span class="pill"><span data-i18n="mUpd">最后更新</span> <b id="m-upd">—</b></span>
       </div>
+      <div class="upd-status no-export" id="upd-status" hidden><span id="upd-text"></span> <a id="upd-link" target="_blank" rel="noopener" hidden></a></div>
     </div>
     <div class="top-actions no-export">
+      <button type="button" class="btn-export" id="btn-update"><svg class="ic-upd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg><span id="upd-label" data-i18n="upd">更新</span></button>
       <button type="button" class="btn-export" id="btn-export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg><span data-i18n="export">生成图片</span></button>
       <div class="seg" role="group" aria-label="Language / 语言"><button type="button" data-lang="zh">中文</button><button type="button" data-lang="en">English</button></div>
     </div>
@@ -278,6 +294,39 @@ footer{font-size:13.5px;color:var(--color-fg-muted);text-align:center;padding:va
   <footer id="foot">—</footer>
 </div>
 
+<div class="modal" id="tok-modal" hidden role="dialog" aria-modal="true" aria-labelledby="t-title">
+  <div class="mbox tbox">
+    <div class="mtop"><b id="t-title" data-i18n="tokTitle">设置更新令牌</b><button type="button" class="mclose" id="t-close" aria-label="关闭 / Close">×</button></div>
+    <div class="tdoc" data-l="zh">
+      <p><b>只有仓库主人需要设置。</b>访客不用更新：报告每周六自动更新。网页本身不能启动 GitHub 上的取数任务，需要一个只授权给本仓库的令牌。令牌只保存在这台设备的浏览器里，不会上传；电脑和手机各设置一次。</p>
+      <ol>
+        <li>打开 <a class="t-new" target="_blank" rel="noopener">GitHub 新建令牌页面</a>。</li>
+        <li><b>Token name</b> 随便填（例如 <code>USLiquidity update</code>）；<b>Expiration</b> 选你能接受的有效期，到期后照本步骤重新生成。</li>
+        <li><b>Repository access</b> 选 <b>Only select repositories</b>，再选 <b class="t-repo">USLiquidity</b>。</li>
+        <li><b>Permissions → Repository permissions</b>：<b>Actions</b> 设为 <b>Read and write</b>，<b>Contents</b> 设为 <b>Read-only</b>。</li>
+        <li>点 <b>Generate token</b>，复制以 <code>github_pat_</code> 开头的令牌，粘贴到下面，点 <b>保存</b>。</li>
+      </ol>
+    </div>
+    <div class="tdoc" data-l="en">
+      <p><b>Only the repository owner needs this.</b> Visitors don't need to update: the report updates itself every Saturday. The page can't start the GitHub job by itself; it needs a token limited to this repository. The token stays in this device's browser only and is never uploaded; set it once on each device.</p>
+      <ol>
+        <li>Open <a class="t-new" target="_blank" rel="noopener">GitHub's new-token page</a>.</li>
+        <li><b>Token name</b>: anything (e.g. <code>USLiquidity update</code>); <b>Expiration</b>: any period you accept — make a new one the same way when it expires.</li>
+        <li><b>Repository access</b>: <b>Only select repositories</b>, then pick <b class="t-repo">USLiquidity</b>.</li>
+        <li><b>Permissions → Repository permissions</b>: <b>Actions</b> = <b>Read and write</b>, <b>Contents</b> = <b>Read-only</b>.</li>
+        <li>Click <b>Generate token</b>, copy the token starting with <code>github_pat_</code>, paste it below and click <b>Save</b>.</li>
+      </ol>
+    </div>
+    <input type="password" class="tinput" id="t-input" placeholder="github_pat_…" autocomplete="off" spellcheck="false" aria-label="GitHub token">
+    <div class="mbtns">
+      <button type="button" class="mbtn primary" id="t-save" data-i18n="tokSave">保存</button>
+      <button type="button" class="mbtn" id="t-clear" data-i18n="tokClear">清除令牌</button>
+      <a class="mbtn" id="t-gh" target="_blank" rel="noopener" data-i18n="tokGh">不用令牌：在 GitHub 上运行</a>
+      <span class="mmsg" id="t-msg" hidden></span>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="img-modal" hidden role="dialog" aria-modal="true" aria-labelledby="m-title">
   <div class="mbox">
     <div class="mtop"><b id="m-title" data-i18n="imgTitle">报告图片</b><button type="button" class="mclose" id="m-close" aria-label="关闭 / Close">×</button></div>
@@ -326,6 +375,11 @@ footer{font-size:13.5px;color:var(--color-fg-muted);text-align:center;padding:va
       netL: '净流动性', hyL: 'HY 利差', scX: '过去 13 周净流动性变化（十亿美元）', now: '当前',
       tip13: '13 周净流动性变化', tipFwd: (n) => `之后 13 周${n}`,
       foot: (a, b, u) => `数据范围 ${a} 至 ${b} · 每周六自动更新 · 最后更新 ${u} · 数据：FRED（圣路易斯联储）、CFTC · 背景照片：Nicholas Cappello / Unsplash · 仅供个人参考，不构成投资建议`,
+      upd: '更新', updBusy: (t) => `更新中 ${t}`, updDone: '更新完成', updSame: '已是最新', updFail: '更新失败',
+      sStart: '已在 GitHub 上启动取数任务，通常 1–3 分钟…', sRun: '正在 GitHub 上取数…', sPages: '数据已更新，等待网页发布（约 1 分钟）…',
+      sDone: '更新完成，正在刷新页面…', sSame: (d) => `没有新数据：已是最新（数据截至 ${d}）。美联储资产负债表每周四公布，CFTC 持仓每周五公布。`,
+      sFail: '取数任务失败。', sLog: '查看 GitHub 日志', sTok: '令牌无效、过期或没有权限，请重新设置。', sNet: (e) => `无法连接 GitHub：${e}`, sSlow: '网页发布比平时慢，请稍后手动刷新页面。',
+      tokTitle: '设置更新令牌', tokSave: '保存', tokClear: '清除令牌', tokGh: '不用令牌：在 GitHub 上运行', tokSaved: '已保存在本设备', tokCleared: '已清除', tokBad: '请粘贴以 github_pat_ 或 ghp_ 开头的令牌',
       fail: '这张图的数据加载失败。', export: '生成图片', exporting: '正在生成…', exportFail: '生成失败，请重试', imgTitle: '报告图片', imgTip: '手机上可长按图片保存或转发；也可以用下面的按钮。', imgSave: '保存图片', imgCopy: '复制', imgShare: '分享', imgCopied: '已复制，可直接粘贴到聊天窗口', imgCopyFail: '复制失败，请改用保存图片', close: '关闭'
     },
     en: {
@@ -359,6 +413,11 @@ footer{font-size:13.5px;color:var(--color-fg-muted);text-align:center;padding:va
       netL: 'Net liquidity', hyL: 'HY spread', scX: 'Change in net liquidity over past 13 weeks ($bn)', now: 'Now',
       tip13: '13-week change in net liquidity', tipFwd: (n) => `Next 13 weeks, ${n}`,
       foot: (a, b, u) => `Data ${a} to ${b} · updated automatically every Saturday · last update ${u} · Sources: FRED (St. Louis Fed), CFTC · Background photo: Nicholas Cappello / Unsplash · For personal reference only, not investment advice`,
+      upd: 'Update', updBusy: (t) => `Updating ${t}`, updDone: 'Updated', updSame: 'Up to date', updFail: 'Update failed',
+      sStart: 'Started the data job on GitHub; usually 1–3 minutes…', sRun: 'Fetching data on GitHub…', sPages: 'Data updated; waiting for the page to republish (about a minute)…',
+      sDone: 'Update complete, reloading…', sSame: (d) => `No new data: already up to date (data as of ${d}). The Fed balance sheet comes out on Thursdays, CFTC positions on Fridays.`,
+      sFail: 'The data job failed.', sLog: 'View GitHub log', sTok: 'The token is invalid, expired or lacks permission; please set it again.', sNet: (e) => `Cannot reach GitHub: ${e}`, sSlow: 'The page is taking longer than usual to republish; refresh it manually in a moment.',
+      tokTitle: 'Set update token', tokSave: 'Save', tokClear: 'Clear token', tokGh: 'Without a token: run it on GitHub', tokSaved: 'Saved on this device', tokCleared: 'Cleared', tokBad: 'Paste a token starting with github_pat_ or ghp_',
       fail: 'Data for this chart failed to load.', export: 'Image', exporting: 'Generating…', exportFail: 'Failed, please retry', imgTitle: 'Report image', imgTip: 'On a phone, long-press the image to save or share it; or use the buttons below.', imgSave: 'Save image', imgCopy: 'Copy', imgShare: 'Share', imgCopied: 'Copied — paste it into a chat', imgCopyFail: 'Copy failed, use Save image instead', close: 'Close'
     }
   };
@@ -693,11 +752,110 @@ footer{font-size:13.5px;color:var(--color-fg-muted);text-align:center;padding:va
   document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => {
     if (lang === b.dataset.lang) return;
     lang = b.dataset.lang; try { localStorage.setItem('usl-lang', lang); } catch (e) {}
-    drawText(); drawAll();
+    drawText(); drawAll(); if (labelKey !== 'upd' && labelKey !== 'updBusy') setLabel(labelKey);
   }));
   let rw = 0;
   const root = document.querySelector('.lq');
   new ResizeObserver(() => { if (root.clientWidth !== rw) { rw = root.clientWidth; drawAll(); } }).observe(root);
+  // ---------- 手动更新：用本设备保存的令牌启动 GitHub Actions，等它跑完、网页重新发布后自动刷新 ----------
+  const GH = (() => {
+    const isPages = /\.github\.io$/i.test(location.hostname), seg = location.pathname.split('/').filter(Boolean);
+    return { owner: isPages ? location.hostname.split('.')[0] : 'Steven4609', repo: isPages && seg[0] ? seg[0] : 'USLiquidity' };
+  })();
+  const WF = 'weekly-update.yml', API = `https://api.github.com/repos/${GH.owner}/${GH.repo}`;
+  const WF_PAGE = `https://github.com/${GH.owner}/${GH.repo}/actions/workflows/${WF}`;
+  const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+  const btnUpd = document.getElementById('btn-update'), updLabel = document.getElementById('upd-label');
+  const stBox = document.getElementById('upd-status'), stText = document.getElementById('upd-text'), stLink = document.getElementById('upd-link');
+  const tokModal = document.getElementById('tok-modal'), tokInput = document.getElementById('t-input'), tokMsg = document.getElementById('t-msg');
+  document.querySelectorAll('.t-new').forEach((a) => { a.href = 'https://github.com/settings/personal-access-tokens/new'; });
+  document.querySelectorAll('.t-repo').forEach((b) => { b.textContent = GH.repo; });
+  document.getElementById('t-gh').href = WF_PAGE;
+  let updTimer = null, labelKey = 'upd';
+  function status(text, cls, link) {
+    stBox.hidden = !text; stBox.className = 'upd-status no-export' + (cls ? ' ' + cls : ''); stText.textContent = text || '';
+    if (link) { stLink.href = link; stLink.textContent = t('sLog'); stLink.hidden = false; } else stLink.hidden = true;
+  }
+  function setLabel(key, arg) { labelKey = key; updLabel.textContent = arg == null ? t(key) : t(key)(arg); }
+  async function gh(path, opt = {}) {
+    const r = await fetch(API + path, { ...opt, cache: 'no-store', headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + store.get('usl-token'), 'X-GitHub-Api-Version': '2022-11-28', ...(opt.headers || {}) } });
+    if (r.status === 401 || r.status === 403 || r.status === 404) { const e = new Error('auth'); e.auth = true; throw e; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.status === 204 ? null : r.json();
+  }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function finish(key, msg, cls, link) {
+    clearInterval(updTimer); btnUpd.classList.remove('busy'); btnUpd.disabled = false; store.set('usl-upd', null);
+    setLabel(key); status(msg, cls, link);
+    if (key !== 'updFail') setTimeout(() => { if (labelKey === key) setLabel('upd'); }, 6000);
+  }
+  async function track(st) {
+    btnUpd.classList.add('busy'); btnUpd.disabled = true;
+    const tick = () => { const s = Math.max(0, Math.round((Date.now() - st.t0) / 1000)); setLabel('updBusy', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); };
+    tick(); clearInterval(updTimer); updTimer = setInterval(tick, 1000);
+    try {
+      // 1) 等这次手动运行完成
+      let run = null;
+      while (Date.now() - st.t0 < 25 * 60e3) {
+        const runs = (await gh(`/actions/workflows/${WF}/runs?event=workflow_dispatch&per_page=10`)).workflow_runs || [];
+        run = runs.find((r) => r.id > st.prevId) || null;
+        if (run && run.status === 'completed') break;
+        status(run ? t('sRun') : t('sStart'));
+        await sleep(5000);
+      }
+      if (!run || run.status !== 'completed') return finish('updFail', t('sFail'), 'err', WF_PAGE);
+      if (run.conclusion !== 'success') return finish('updFail', t('sFail'), 'err', run.html_url);
+      // 2) 看仓库里的 latest.json 有没有变：没变 = 没有新数据
+      const f = await gh('/contents/data/latest.json?ref=main');
+      const fresh = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g, '')), (c) => c.charCodeAt(0))));
+      if (fresh.updated === st.before) return finish('updSame', t('sSame')(fresh.date), 'ok');
+      // 3) 等 GitHub Pages 发布新数据，然后刷新页面
+      status(t('sPages'));
+      const t1 = Date.now();
+      while (Date.now() - t1 < 6 * 60e3) {
+        try { const live = await fetch(`data/latest.json?t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()); if (live.updated === fresh.updated) { finish('updDone', t('sDone'), 'ok'); setTimeout(() => location.reload(), 800); return; } } catch (e) {}
+        await sleep(8000);
+      }
+      finish('updDone', t('sSlow'), 'ok');
+    } catch (e) {
+      console.error(e);
+      if (e.auth) { finish('updFail', t('sTok'), 'err'); openTok(); }
+      else finish('updFail', t('sNet')(e.message), 'err');
+    }
+  }
+  async function startUpdate() {
+    if (btnUpd.disabled) return;
+    if (!store.get('usl-token')) { openTok(); return; }
+    btnUpd.disabled = true; btnUpd.classList.add('busy'); status(t('sStart'));
+    try {
+      const runs = (await gh(`/actions/workflows/${WF}/runs?per_page=1`)).workflow_runs || [];
+      const st = { t0: Date.now(), prevId: runs.length ? runs[0].id : 0, before: meta.updated || '' };
+      await gh(`/actions/workflows/${WF}/dispatches`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'main', inputs: { check: false } }) });
+      store.set('usl-upd', JSON.stringify(st));
+      track(st);
+    } catch (e) {
+      console.error(e);
+      if (e.auth) { finish('updFail', t('sTok'), 'err'); openTok(); }
+      else finish('updFail', t('sNet')(e.message), 'err');
+    }
+  }
+  function openTok() { tokInput.value = ''; tokMsg.hidden = true; tokModal.hidden = false; document.body.style.overflow = 'hidden'; tokInput.focus(); }
+  function closeTok() { tokModal.hidden = true; document.body.style.overflow = ''; btnUpd.focus(); }
+  function tokFlash(text, err) { tokMsg.textContent = text; tokMsg.className = 'mmsg' + (err ? ' err' : ''); tokMsg.hidden = false; }
+  document.getElementById('t-save').addEventListener('click', () => {
+    const v = tokInput.value.trim();
+    if (!/^(github_pat_|ghp_)\w+/.test(v)) { tokFlash(t('tokBad'), true); return; }
+    store.set('usl-token', v); tokFlash(t('tokSaved')); status('');
+    setTimeout(closeTok, 900);
+  });
+  document.getElementById('t-clear').addEventListener('click', () => { store.set('usl-token', null); tokInput.value = ''; tokFlash(t('tokCleared')); });
+  document.getElementById('t-close').addEventListener('click', closeTok);
+  tokModal.addEventListener('click', (e) => { if (e.target === tokModal) closeTok(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !tokModal.hidden) closeTok(); });
+  btnUpd.addEventListener('click', startUpdate);
+  // 页面刷新或重新打开时，接着等还没结束的更新（30 分钟内）
+  { const st = JSON.parse(store.get('usl-upd') || 'null'); if (st && Date.now() - st.t0 < 30 * 60e3) track(st); else store.set('usl-upd', null); }
+
   // ---------- 生成图片：整页生成 PNG，在弹窗里预览，可保存、复制或分享 ----------
   const btnExp = document.getElementById('btn-export');
   const modal = document.getElementById('img-modal'), mImg = document.getElementById('m-img'), mMsg = document.getElementById('m-msg');
