@@ -5,6 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>美股流动性与机构仓位跟踪</title>
+<script>
+// 主题：在页面显示前就设好，避免闪一下默认主题
+(function () {
+  var st = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  window.uslApplyTheme = function () {
+    var t = st('usl-theme') || 'auto', h = document.documentElement;
+    var dark = t === 'auto' ? !!(mq && mq.matches) : !(t === 'glass-light' || t === 'paper' || t === 'sand');
+    h.dataset.theme = (t === 'auto' || t.indexOf('glass') === 0) ? 'glass' : t;
+    h.dataset.scheme = dark ? 'dark' : 'light';
+    h.style.colorScheme = dark ? 'dark' : 'light';
+  };
+  window.uslApplyTheme();
+  if (mq && mq.addEventListener) mq.addEventListener('change', function () { window.uslApplyTheme(); if (window.uslRedraw) window.uslRedraw(); });
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js" defer></script>
 <style>
@@ -18,15 +34,68 @@
   --serif:"Iowan Old Style","Palatino Linotype","Songti SC","Noto Serif SC",Georgia,serif;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",Roboto,sans-serif;
   --gap-xs:4px;--gap-sm:8px;--gap-md:12px;--gap-lg:16px;--gap-xl:28px;--radius:10px;
+  /* 主题可改：毛玻璃模糊、圆角、字体、背景照片 */
+  --blur:24px;--r-card:22px;--r-ncard:18px;--font-title:var(--serif);--title-w:400;--font-h:var(--sans);--font-num:var(--serif);--num-w:400;--export-photo:url(bg-market.jpg);
 }
-@media (prefers-color-scheme:dark){:root{
+/* 深色（液态玻璃 · 深色，或“跟随系统”且系统为深色） */
+:root[data-scheme=dark]{
   --color-fg:#e8eaed;--color-fg-muted:#9aa3ad;--color-bg:#16181c;--color-panel:#1e2126;--color-border-line:#2e333a;
   --color-ok:#4cc38a;--color-bad:#f0776c;
   --chart-grid:#2a2f36;--chart-axis:#3a4049;--chart-ref:#6b7480;--text-secondary:#9aa3ad;
   --pop-bg:#23272d;--pop-border:#363c44;--pop-shadow:0 6px 20px rgba(0,0,0,.5);
   --page-bg:#0d1016;--export-card:rgba(30,34,42,.9);--export-veil:rgba(13,16,22,.6);--bg-op:.7;--veil-top:rgba(13,16,22,.25);--veil-bot:rgba(13,16,22,.7);--glass-a:rgba(44,50,62,.58);--glass-b:rgba(24,28,36,.42);--glass-solid:rgba(28,32,40,.97);--glass-rim:rgba(255,255,255,.32);--glass-rim2:rgba(255,255,255,.05);--glass-edge:rgba(255,255,255,.10);--glass-shadow:0 14px 40px -10px rgba(0,0,0,.6);--glass-sheen:rgba(255,255,255,.08);--card-shadow:0 1px 2px rgba(0,0,0,.3);--row-alt:rgba(255,255,255,.03);--row-hover:rgba(255,255,255,.07);--row-hi:rgba(110,162,245,.14);
   --c0:#6ea2f5;--c1:#f0995f;--c2:#4cc38a;--c3:#a98bea;
-}}
+}
+/* 石墨深灰：现代交易软件风格，实色卡片、细边框、较小圆角，数字用等宽字体 */
+:root[data-theme=graphite]{
+  --color-fg:#ececf1;--color-fg-muted:rgba(236,236,241,.58);--color-bg:#1b1d22;--color-panel:#22252b;--color-border-line:#2a2d34;
+  --color-ok:#22c55e;--color-bad:#f43f5e;
+  --chart-grid:#25282e;--chart-axis:#33373f;--chart-ref:#5b616b;--text-secondary:#9a9ca5;
+  --pop-bg:#22252b;--pop-border:#33373f;--pop-shadow:0 6px 20px rgba(0,0,0,.55);
+  --page-bg:#0f1013;--bg-op:0;--export-card:#1b1d22;--export-veil:transparent;--export-photo:none;
+  --glass-a:#1b1d22;--glass-b:#1b1d22;--glass-solid:#1b1d22;--glass-rim:rgba(255,255,255,.05);--glass-rim2:#2a2d34;--glass-edge:#2a2d34;--glass-shadow:0 10px 28px -14px rgba(0,0,0,.7);--glass-sheen:transparent;
+  --row-alt:rgba(255,255,255,.025);--row-hover:rgba(255,255,255,.05);--row-hi:rgba(139,157,255,.14);
+  --c0:#8b9dff;--c1:#f5a524;--c2:#22c55e;--c3:#e879f9;
+  --blur:0px;--r-card:16px;--r-ncard:12px;--font-title:var(--sans);--title-w:700;--font-num:"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace;--num-w:500;
+}
+/* 暖沙米色：米色暖调浅色，实色卡片、柔和阴影，赤陶色强调 */
+:root[data-theme=sand]{
+  --color-fg:#2b2620;--color-fg-muted:rgba(43,38,32,.62);--color-bg:#fbf8f2;--color-panel:#f3ece0;--color-border-line:#e6dccb;
+  --color-ok:#2f7d4f;--color-bad:#b8432f;
+  --chart-grid:#efe7d9;--chart-axis:#ddd0bb;--chart-ref:#b3a48c;--text-secondary:#7a6e5e;
+  --pop-bg:#fffdf9;--pop-border:#e6dccb;--pop-shadow:0 6px 20px rgba(120,90,50,.18);
+  --page-bg:#f1eadd;--bg-op:0;--export-card:#fbf8f2;--export-veil:transparent;--export-photo:none;
+  --glass-a:#fbf8f2;--glass-b:#fbf8f2;--glass-solid:#fbf8f2;--glass-rim:#ffffff;--glass-rim2:#e6dccb;--glass-edge:#e6dccb;--glass-shadow:0 8px 24px -14px rgba(120,90,50,.35);--glass-sheen:transparent;
+  --row-alt:rgba(90,70,40,.035);--row-hover:rgba(90,70,40,.07);--row-hi:rgba(181,101,29,.10);
+  --c0:#b5651d;--c1:#3d6b8f;--c2:#2f7d4f;--c3:#8a5a9e;
+  --blur:0px;--r-card:18px;--r-ncard:12px;
+  --sans:"Avenir Next","Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+/* 午夜蓝：深海军蓝玻璃，青色强调，数字用无衬线粗体 */
+:root[data-theme=midnight]{
+  --color-fg:#e8eefc;--color-fg-muted:rgba(232,238,252,.62);--color-bg:#0b1530;--color-panel:#0f1d3d;--color-border-line:rgba(140,170,255,.16);
+  --color-ok:#34d399;--color-bad:#fb7185;
+  --chart-grid:rgba(140,170,255,.10);--chart-axis:rgba(140,170,255,.22);--chart-ref:rgba(160,185,255,.45);--text-secondary:#9fb0d6;
+  --pop-bg:#0e1a38;--pop-border:rgba(140,170,255,.22);--pop-shadow:0 6px 20px rgba(0,0,0,.6);
+  --page-bg:#050a18;--bg-op:.5;--veil-top:rgba(5,10,24,.35);--veil-bot:rgba(5,10,24,.78);--export-card:rgba(14,26,56,.92);--export-veil:rgba(5,10,24,.62);
+  --glass-a:rgba(16,28,60,.60);--glass-b:rgba(10,20,46,.42);--glass-solid:rgba(11,21,48,.97);--glass-rim:rgba(150,185,255,.28);--glass-rim2:rgba(120,160,255,.08);--glass-edge:rgba(140,170,255,.16);--glass-shadow:0 14px 40px -10px rgba(0,0,0,.65);--glass-sheen:rgba(120,170,255,.10);
+  --row-alt:rgba(120,160,255,.04);--row-hover:rgba(120,160,255,.08);--row-hi:rgba(34,211,238,.14);
+  --c0:#22d3ee;--c1:#f59e0b;--c2:#34d399;--c3:#a78bfa;
+  --font-title:var(--sans);--title-w:700;--font-num:var(--sans);--num-w:600;
+}
+/* 简洁白：白卡片、细边框、无玻璃，标题和数字用衬线体 */
+:root[data-theme=paper]{
+  --color-fg:#1b1b1b;--color-fg-muted:rgba(27,27,27,.6);--color-bg:#ffffff;--color-panel:#faf9f6;--color-border-line:#e3e1da;
+  --color-ok:#0a7d3c;--color-bad:#c62828;
+  --chart-grid:#efeee9;--chart-axis:#dcd9d0;--chart-ref:#a8a49a;--text-secondary:#6b6860;
+  --pop-bg:#ffffff;--pop-border:#e3e1da;--pop-shadow:0 6px 20px rgba(0,0,0,.08);
+  --page-bg:#f4f3ef;--bg-op:0;--export-card:#ffffff;--export-veil:transparent;--export-photo:none;
+  --glass-a:#ffffff;--glass-b:#ffffff;--glass-solid:#ffffff;--glass-rim:#ffffff;--glass-rim2:#e3e1da;--glass-edge:#e3e1da;--glass-shadow:0 1px 2px rgba(0,0,0,.05);--glass-sheen:transparent;
+  --row-alt:#faf9f6;--row-hover:#f1efe9;--row-hi:rgba(29,78,216,.07);
+  --c0:#1d4ed8;--c1:#c2410c;--c2:#0a7d3c;--c3:#7c3aed;
+  --blur:0px;--r-card:12px;--r-ncard:8px;
+  --serif:Georgia,"Times New Roman","Songti SC","STSong","SimSun",serif;--font-h:var(--serif);
+}
 *{box-sizing:border-box}
 html{background:var(--page-bg)}
 body{margin:0;background:var(--page-bg);color:var(--color-fg);font:16px/1.6 var(--sans)}
@@ -38,6 +107,11 @@ body{margin:0;background:var(--page-bg);color:var(--color-fg);font:16px/1.6 var(
 .btn-export:disabled{opacity:.6;cursor:progress}
 .btn-export:focus-visible{outline:2px solid var(--c0);outline-offset:2px}
 .btn-export svg{width:16px;height:16px;flex:none}
+.theme-sel{font:inherit;font-size:14.5px;font-weight:600;color:var(--color-fg);border-radius:999px;padding:9px 34px 9px 16px;cursor:pointer;-webkit-appearance:none;appearance:none;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.6'/%3E%3C/svg%3E"),linear-gradient(150deg,var(--glass-a) 0%,var(--glass-b) 55%,var(--glass-a) 100%)!important;
+ background-repeat:no-repeat!important;background-position:right 13px center,0 0!important;background-size:11px 8px,100% 100%!important}
+.theme-sel option{color:var(--color-fg);background:var(--color-bg)}
+.theme-sel:focus-visible{outline:2px solid var(--c0);outline-offset:2px}
 /* 生成图片时：去掉毛玻璃模糊（截图库画不出 backdrop-filter），换成半透明实色，并把背景照片画进图里 */
 .modal{position:fixed;inset:0;z-index:50;background:rgba(10,14,22,.5);display:flex;align-items:center;justify-content:center;padding:16px}
 .modal[hidden]{display:none}
@@ -69,9 +143,9 @@ a.mbtn{text-decoration:none;display:inline-block}
 .exporting .no-export{display:none!important}
 .exporting .panel,.exporting .card,.exporting .ncard,.exporting .pill,.exporting .seg{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--export-card)!important}
 .exporting .panel::after,.exporting .card::after,.exporting .ncard::after{display:none}
-.exporting .lq{background:linear-gradient(var(--export-veil),var(--export-veil)),url(bg-market.jpg) center top/cover no-repeat,var(--page-bg)}
+.exporting .lq{background:linear-gradient(var(--export-veil),var(--export-veil)),var(--export-photo) center top/cover no-repeat,var(--page-bg)}
 .top>div:first-child{flex:1 1 520px}
-.lq h1{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.2;margin:0}
+.lq h1{font-family:var(--font-title);font-weight:var(--title-w);font-size:34px;line-height:1.2;margin:0}
 .lq .take{color:var(--color-fg-muted);margin:var(--gap-sm) 0 0;line-height:1.7}
 .lq .take b{color:var(--color-fg);font-weight:600;font-variant-numeric:tabular-nums}
 .seg{display:inline-flex;flex-wrap:wrap;border-radius:999px;padding:4px;gap:2px}
@@ -85,12 +159,12 @@ a.mbtn{text-decoration:none;display:inline-block}
 .pill b{color:var(--color-fg);font-weight:600}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--color-ok);display:inline-block}
 .panel{padding:22px 24px}
-.glass,.panel,.card,.ncard,.pill,.seg,.tip,.btn-export{position:relative;isolation:isolate;
+.glass,.panel,.card,.ncard,.pill,.seg,.tip,.btn-export,.theme-sel{position:relative;isolation:isolate;
  background:linear-gradient(150deg,var(--glass-a) 0%,var(--glass-b) 55%,var(--glass-a) 100%);
- -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+ -webkit-backdrop-filter:blur(var(--blur)) saturate(180%);backdrop-filter:blur(var(--blur)) saturate(180%);
  border:1px solid var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-rim),inset 0 -1px 0 var(--glass-rim2),var(--glass-shadow)}
-.panel,.card{border-radius:22px}
-.ncard{border-radius:18px}
+.panel,.card{border-radius:var(--r-card)}
+.ncard{border-radius:var(--r-ncard)}
 .panel::before,.card::before,.ncard::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;z-index:-1;
  background:linear-gradient(140deg,var(--glass-rim),var(--glass-rim2) 30%,transparent 55%,var(--glass-rim2) 80%,var(--glass-rim) 100%);
  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
@@ -124,7 +198,7 @@ a.mbtn{text-decoration:none;display:inline-block}
 .sec-h{margin:0 0 var(--gap-md)!important}
 .ngrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--gap-md)}
 .ncard{padding:16px 18px}
-.ncard h3{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600;margin:0 0 6px;color:var(--color-fg)}
+.ncard h3{display:flex;align-items:center;gap:8px;font-family:var(--font-h);font-size:16px;font-weight:600;margin:0 0 6px;color:var(--color-fg)}
 .ncard h3 i{width:8px;height:8px;border-radius:2px;flex:none}
 .ncard p{margin:0;font-size:14.5px;line-height:1.65;color:var(--color-fg-muted)}
 .ncard b{color:var(--color-fg)}
@@ -133,11 +207,11 @@ a.mbtn{text-decoration:none;display:inline-block}
 @media (max-width:560px){.kpis{grid-template-columns:minmax(0,1fr)}}
 .card{padding:18px 20px}
 .k-label{font-size:14.5px;color:var(--color-fg-muted)}
-.k-val{font-family:var(--serif);font-weight:400;font-size:36px;line-height:1.2;font-variant-numeric:tabular-nums;margin:var(--gap-xs) 0}
+.k-val{font-family:var(--font-num);font-weight:var(--num-w);font-size:36px;line-height:1.2;font-variant-numeric:tabular-nums;margin:var(--gap-xs) 0}
 .k-unit{font-size:14.5px;color:var(--color-fg-muted);margin-left:4px;font-family:var(--sans)}
 .k-sub{font-size:14px;color:var(--color-fg-muted);font-variant-numeric:tabular-nums;line-height:1.6}
 .good{color:var(--color-ok)}.bad{color:var(--color-bad)}
-.lq h2{font-size:20px;font-weight:600;margin:0 0 var(--gap-xs)}
+.lq h2{font-family:var(--font-h);font-size:20px;font-weight:600;margin:0 0 var(--gap-xs)}
 .note{font-size:14.5px;color:var(--color-fg-muted);margin:0 0 var(--gap-sm);line-height:1.6}
 .note b{color:var(--color-fg);font-weight:600;font-variant-numeric:tabular-nums}
 .chart{position:relative;min-height:340px}
@@ -183,6 +257,7 @@ footer{font-size:13.5px;color:var(--color-fg-muted);text-align:center;padding:va
     <div class="top-actions no-export">
       <button type="button" class="btn-export" id="btn-update"><svg class="ic-upd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg><span id="upd-label" data-i18n="upd">更新</span></button>
       <button type="button" class="btn-export" id="btn-export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg><span data-i18n="export">生成图片</span></button>
+      <select class="theme-sel" id="theme-sel" aria-label="主题 / Theme"></select>
       <div class="seg" role="group" aria-label="Language / 语言"><button type="button" data-lang="zh">中文</button><button type="button" data-lang="en">English</button></div>
     </div>
   </header>
@@ -375,6 +450,7 @@ footer{font-size:13.5px;color:var(--color-fg-muted);text-align:center;padding:va
       netL: '净流动性', hyL: 'HY 利差', scX: '过去 13 周净流动性变化（十亿美元）', now: '当前',
       tip13: '13 周净流动性变化', tipFwd: (n) => `之后 13 周${n}`,
       foot: (a, b, u) => `数据范围 ${a} 至 ${b} · 每周六自动更新 · 最后更新 ${u} · 数据：FRED（圣路易斯联储）、CFTC · 背景照片：Nicholas Cappello / Unsplash · 仅供个人参考，不构成投资建议`,
+      themeT: '主题', themes: { auto: '液态玻璃 · 跟随系统', 'glass-light': '液态玻璃 · 浅色', 'glass-dark': '液态玻璃 · 深色', graphite: '石墨深灰', sand: '暖沙米色', midnight: '午夜蓝', paper: '简洁白' },
       upd: '更新', updBusy: (t) => `更新中 ${t}`, updDone: '更新完成', updSame: '已是最新', updFail: '更新失败',
       sStart: '已在 GitHub 上启动取数任务，通常 1–3 分钟…', sRun: '正在 GitHub 上取数…', sPages: '数据已更新，等待网页发布（约 1 分钟）…',
       sDone: '更新完成，正在刷新页面…', sSame: (d) => `没有新数据：已是最新（数据截至 ${d}）。美联储资产负债表每周四公布，CFTC 持仓每周五公布。`,
@@ -413,6 +489,7 @@ footer{font-size:13.5px;color:var(--color-fg-muted);text-align:center;padding:va
       netL: 'Net liquidity', hyL: 'HY spread', scX: 'Change in net liquidity over past 13 weeks ($bn)', now: 'Now',
       tip13: '13-week change in net liquidity', tipFwd: (n) => `Next 13 weeks, ${n}`,
       foot: (a, b, u) => `Data ${a} to ${b} · updated automatically every Saturday · last update ${u} · Sources: FRED (St. Louis Fed), CFTC · Background photo: Nicholas Cappello / Unsplash · For personal reference only, not investment advice`,
+      themeT: 'Theme', themes: { auto: 'Liquid glass · system', 'glass-light': 'Liquid glass · light', 'glass-dark': 'Liquid glass · dark', graphite: 'Graphite', sand: 'Warm sand', midnight: 'Midnight blue', paper: 'Clean white' },
       upd: 'Update', updBusy: (t) => `Updating ${t}`, updDone: 'Updated', updSame: 'Up to date', updFail: 'Update failed',
       sStart: 'Started the data job on GitHub; usually 1–3 minutes…', sRun: 'Fetching data on GitHub…', sPages: 'Data updated; waiting for the page to republish (about a minute)…',
       sDone: 'Update complete, reloading…', sSame: (d) => `No new data: already up to date (data as of ${d}). The Fed balance sheet comes out on Thursdays, CFTC positions on Fridays.`,
@@ -571,6 +648,9 @@ footer{font-size:13.5px;color:var(--color-fg-muted);text-align:center;padding:va
     document.title = t('title');
     document.querySelectorAll('[data-i18n]').forEach((e) => { e.textContent = t(e.dataset.i18n); });
     document.querySelectorAll('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
+    { const sel = document.getElementById('theme-sel'); let th = 'auto'; try { th = localStorage.getItem('usl-theme') || 'auto'; } catch (e) {}
+      if (!t('themes')[th]) th = 'auto';
+      sel.replaceChildren(...Object.entries(t('themes')).map(([k, v]) => new Option(v, k, false, k === th))); sel.title = t('themeT'); }
     document.querySelectorAll('[data-f]').forEach((e) => { const v = LT[e.dataset.f]; e.textContent = v == null ? '—' : FMT[e.dataset.f](v); });
     document.getElementById('take').innerHTML = t('take')({
       date: LT.date, net: f(',.0f')(LT.net_liq), n13: `<b>${toneF(LT.net_chg13, 1, ',.0f')}</b>`, hy: f('.2f')(LT.hy), hyP: LT.hy_pct3y,
@@ -747,6 +827,11 @@ footer{font-size:13.5px;color:var(--color-fg-muted);text-align:center;padding:va
   }
   const ALL = [cMain, cDecomp, cScatter, cSofr, cHy, cVix, cCot];
   const drawAll = () => ALL.forEach((fn) => fn());
+  window.uslRedraw = drawAll;
+  document.getElementById('theme-sel').addEventListener('change', (e) => {
+    try { localStorage.setItem('usl-theme', e.target.value); } catch (err) {}
+    window.uslApplyTheme(); drawAll();
+  });
   document.querySelectorAll('[data-idx]').forEach((b) => b.addEventListener('click', () => { if (S.idx === b.dataset.idx) return; S.idx = b.dataset.idx; drawText(); cMain(); cScatter(); cCot(); }));
   document.querySelectorAll('[data-range]').forEach((b) => b.addEventListener('click', () => { if (S.range === +b.dataset.range) return; S.range = +b.dataset.range; drawText(); cMain(); cDecomp(); cSofr(); cHy(); cVix(); cCot(); }));
   document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => {
