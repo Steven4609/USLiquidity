@@ -349,7 +349,7 @@ footer{font-size:13.5px;color:var(--color-fg-muted);text-align:center;padding:va
       <div class="ncard"><h3><i style="background:var(--c3)"></i>CFTC 持仓</h3><p>每周五公布截至周二的持仓，滞后 3 天。只覆盖期货，看不到现货和场外衍生品，不代表机构整体买卖。换月那周的一次性跳水是移仓噪音。</p></div>
       <div class="ncard"><h3><i style="background:var(--c0)"></i>百分位</h3><p>当前值在最近 156 周（3 年）中低于它的数值所占比例。100 表示 3 年最高，0 表示 3 年最低。</p></div>
       <div class="ncard"><h3><i style="background:var(--c1)"></i>怎么用</h3><p>慢变量定方向：净流动性趋势、利差、仓位极端值。<b>不要拿单周数据择时</b>。仓位处于 3 年高位时下跌中被动减仓空间更大，低位时反弹燃料更多。</p></div>
-      <div class="ncard"><h3><i style="background:var(--c2)"></i>自动更新</h3><p>每周六北京时间 21:17 自动从 2018 年起整段重取，周日再跑一次补漏。任何一项数据取不到或异常，当周不更新，不插值、不补数。</p></div>
+      <div class="ncard"><h3><i style="background:var(--c2)"></i>自动更新</h3><p>每周四、周五美东 18:30 各自动更新一次（美联储周四公布、CFTC 周五公布），周六再跑一次补漏；GitHub 的定时任务可能延迟几小时。每次从 2018 年起整段重取；任何一项数据取不到或异常，这次就不更新，不插值、不补数。</p></div>
       <div class="ncard"><h3><i style="background:var(--c1)"></i>SOFR − IORB</h3><p>隔夜担保融资利率减去美联储给银行准备金的利率。平时为负或接近 0；<b>明显转正说明银行间缺钱</b>，2019 年 9 月回购危机时单日飙到 +315 基点。看单日最高比看均值更早发现压力。</p></div>
       <div class="ncard"><h3><i style="background:var(--c3)"></i>数据来源</h3><p>FRED：WALCL、WTREGEN、RRPONTSYD、BAMLH0A0HYM2、NFCI、VIXCLS、SP500、NASDAQ100、SOFR、IORB（2021 年 7 月前用 IOER）。CFTC：E-mini S&amp;P 500（13874A）、Nasdaq Mini（209742）。</p></div>
     </div>
@@ -360,7 +360,7 @@ footer{font-size:13.5px;color:var(--color-fg-muted);text-align:center;padding:va
       <div class="ncard"><h3><i style="background:var(--c3)"></i>CFTC positioning</h3><p>Released Friday for Tuesday positions (3-day lag). Futures only — no cash or OTC positions, so not total institutional buying or selling. One-off drops in roll weeks are noise.</p></div>
       <div class="ncard"><h3><i style="background:var(--c0)"></i>Percentile</h3><p>Share of the last 156 weeks (3 years) below the current value. 100 = 3-year high, 0 = 3-year low.</p></div>
       <div class="ncard"><h3><i style="background:var(--c1)"></i>How to use</h3><p>Let slow variables set direction: net liquidity trend, spreads, positioning extremes. <b>Do not time trades on a single week.</b> Near a 3-year positioning high there is more room for forced selling; near a low, more fuel for a rebound.</p></div>
-      <div class="ncard"><h3><i style="background:var(--c2)"></i>Auto update</h3><p>Every Saturday 13:17 UTC the full history since 2018 is re-fetched, with a retry on Sunday. If any source fails or looks wrong, nothing is updated that week; gaps are never filled.</p></div>
+      <div class="ncard"><h3><i style="background:var(--c2)"></i>Auto update</h3><p>Runs automatically every Thursday and Friday at 6:30 pm US Eastern (the Fed publishes on Thursday, the CFTC on Friday), with a catch-up run on Saturday; GitHub's scheduler can be hours late. Each run re-fetches the full history since 2018; if any source fails or looks wrong, nothing is updated that time and gaps are never filled.</p></div>
       <div class="ncard"><h3><i style="background:var(--c1)"></i>SOFR − IORB</h3><p>Secured overnight funding rate minus the rate the Fed pays on bank reserves. Normally negative or near zero; <b>a clearly positive spread means banks are short of cash</b> — it hit +315 bp on one day in the September 2019 repo squeeze. The weekly high flags stress earlier than the average.</p></div>
       <div class="ncard"><h3><i style="background:var(--c3)"></i>Sources</h3><p>FRED: WALCL, WTREGEN, RRPONTSYD, BAMLH0A0HYM2, NFCI, VIXCLS, SP500, NASDAQ100, SOFR, IORB (IOER before July 2021). CFTC: E-mini S&amp;P 500 (13874A), Nasdaq Mini (209742).</p></div>
     </div>
@@ -373,7 +373,7 @@ footer{font-size:13.5px;color:var(--color-fg-muted);text-align:center;padding:va
   <div class="mbox tbox">
     <div class="mtop"><b id="t-title" data-i18n="tokTitle">设置更新令牌</b><button type="button" class="mclose" id="t-close" aria-label="关闭 / Close">×</button></div>
     <div class="tdoc" data-l="zh">
-      <p><b>只有仓库主人需要设置。</b>访客不用更新：报告每周六自动更新。网页本身不能启动 GitHub 上的取数任务，需要一个只授权给本仓库的令牌。令牌只保存在这台设备的浏览器里，不会上传；电脑和手机各设置一次。</p>
+      <p><b>只有仓库主人需要设置。</b>访客不用更新：报告每周四、周五和周六自动更新。网页本身不能启动 GitHub 上的取数任务，需要一个只授权给本仓库的令牌。令牌只保存在这台设备的浏览器里，不会上传；电脑和手机各设置一次。</p>
       <ol>
         <li>打开 <a class="t-new" target="_blank" rel="noopener">GitHub 新建令牌页面</a>。</li>
         <li><b>Token name</b> 随便填（例如 <code>USLiquidity update</code>）；<b>Expiration</b> 选你能接受的有效期，到期后照本步骤重新生成。</li>
@@ -383,7 +383,7 @@ footer{font-size:13.5px;color:var(--color-fg-muted);text-align:center;padding:va
       </ol>
     </div>
     <div class="tdoc" data-l="en">
-      <p><b>Only the repository owner needs this.</b> Visitors don't need to update: the report updates itself every Saturday. The page can't start the GitHub job by itself; it needs a token limited to this repository. The token stays in this device's browser only and is never uploaded; set it once on each device.</p>
+      <p><b>Only the repository owner needs this.</b> Visitors don't need to update: the report updates itself every Thursday, Friday and Saturday. The page can't start the GitHub job by itself; it needs a token limited to this repository. The token stays in this device's browser only and is never uploaded; set it once on each device.</p>
       <ol>
         <li>Open <a class="t-new" target="_blank" rel="noopener">GitHub's new-token page</a>.</li>
         <li><b>Token name</b>: anything (e.g. <code>USLiquidity update</code>); <b>Expiration</b>: any period you accept — make a new one the same way when it expires.</li>
@@ -449,7 +449,7 @@ footer{font-size:13.5px;color:var(--color-fg-muted);text-align:center;padding:va
       idx: { spx: '标普500（SPY）', ndx: '纳斯达克100（QQQ）' },
       netL: '净流动性', hyL: 'HY 利差', scX: '过去 13 周净流动性变化（十亿美元）', now: '当前',
       tip13: '13 周净流动性变化', tipFwd: (n) => `之后 13 周${n}`,
-      foot: (a, b, u) => `数据范围 ${a} 至 ${b} · 每周六自动更新 · 最后更新 ${u} · 数据：FRED（圣路易斯联储）、CFTC · 背景照片：Nicholas Cappello / Unsplash · 仅供个人参考，不构成投资建议`,
+      foot: (a, b, u) => `数据范围 ${a} 至 ${b} · 每周四、周五自动更新（周六补漏） · 最后更新 ${u} · 数据：FRED（圣路易斯联储）、CFTC · 背景照片：Nicholas Cappello / Unsplash · 仅供个人参考，不构成投资建议`,
       themeT: '主题', themes: { auto: '液态玻璃 · 跟随系统', 'glass-light': '液态玻璃 · 浅色', 'glass-dark': '液态玻璃 · 深色', graphite: '石墨深灰', sand: '暖沙米色', midnight: '午夜蓝', paper: '简洁白' },
       upd: '更新', updBusy: (t) => `更新中 ${t}`, updDone: '更新完成', updSame: '已是最新', updFail: '更新失败',
       sStart: '已在 GitHub 上启动取数任务，通常 1–3 分钟…', sRun: '正在 GitHub 上取数…', sPages: '数据已更新，等待网页发布（约 1 分钟）…',
@@ -488,7 +488,7 @@ footer{font-size:13.5px;color:var(--color-fg-muted);text-align:center;padding:va
       idx: { spx: 'S&P 500 (SPY)', ndx: 'Nasdaq-100 (QQQ)' },
       netL: 'Net liquidity', hyL: 'HY spread', scX: 'Change in net liquidity over past 13 weeks ($bn)', now: 'Now',
       tip13: '13-week change in net liquidity', tipFwd: (n) => `Next 13 weeks, ${n}`,
-      foot: (a, b, u) => `Data ${a} to ${b} · updated automatically every Saturday · last update ${u} · Sources: FRED (St. Louis Fed), CFTC · Background photo: Nicholas Cappello / Unsplash · For personal reference only, not investment advice`,
+      foot: (a, b, u) => `Data ${a} to ${b} · updated automatically every Thursday and Friday (Saturday catch-up) · last update ${u} · Sources: FRED (St. Louis Fed), CFTC · Background photo: Nicholas Cappello / Unsplash · For personal reference only, not investment advice`,
       themeT: 'Theme', themes: { auto: 'Liquid glass · system', 'glass-light': 'Liquid glass · light', 'glass-dark': 'Liquid glass · dark', graphite: 'Graphite', sand: 'Warm sand', midnight: 'Midnight blue', paper: 'Clean white' },
       upd: 'Update', updBusy: (t) => `Updating ${t}`, updDone: 'Updated', updSame: 'Up to date', updFail: 'Update failed',
       sStart: 'Started the data job on GitHub; usually 1–3 minutes…', sRun: 'Fetching data on GitHub…', sPages: 'Data updated; waiting for the page to republish (about a minute)…',
