@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """USLiquidity · 美股流动性与机构仓位报告：每周取数脚本
 
-数据源（全部公开、免 key）：
-  FRED  fredgraph.csv  WALCL / WTREGEN / RRPONTSYD / BAMLH0A0HYM2 / VIXCLS / SP500 / NASDAQ100 / NFCI
+数据源（全部公开、免费）：
+  FRED  官方 API（需要免费的 API 密钥，放在 GitHub Secrets 的 FRED_API_KEY 里）
+        WALCL / WTREGEN / RRPONTSYD / BAMLH0A0HYM2 / VIXCLS / SP500 / NASDAQ100 / NFCI
+        （FRED 已不再允许程序直接下载 fredgraph.csv，会返回 403）
   CFTC  publicreporting.cftc.gov  金融期货持仓 TFF（E-mini S&P 500 13874A、Nasdaq Mini 209742）
   FRED  SOFR / IORB / IOER（日度）→ 资金市场利差 SOFR − IORB
   FINRA cdn.finra.org  每日卖空成交量（CNMS 合并文件）→ SPY / QQQ 场外成交卖空占比（类 DIX）
@@ -21,8 +23,8 @@ data/finra_short_daily.csv，之后每次只补最近缺的交易日（并重查
 from __future__ import annotations
 
 import csv
-import io
 import json
+import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -42,7 +44,8 @@ FINRA_SYMS = ["SPY", "QQQ"]
 
 START = "2018-01-01"
 UA = {"User-Agent": "Mozilla/5.0 (USLiquidity weekly report; GitHub Actions)"}
-WEEKLY_WED = "Weekly, Ending Wednesday"
+FRED_KEY = os.environ.get("FRED_API_KEY", "").strip()
+FRED_API = "https://api.stlouisfed.org/fred/series/observations"
 
 # (列名, FRED 代码, 聚合方式)  avg = 当周均值, eop = 当周最后一个值
 FRED_SERIES = [
@@ -70,28 +73,26 @@ def get(url: str, params: dict | None = None, tries: int = 4) -> requests.Respon
                 return r
             err = f"HTTP {r.status_code}"
         except requests.RequestException as e:  # 网络错误
-            err = str(e)
+            err = str(e).replace(FRED_KEY, "***") if FRED_KEY else str(e)  # 不把密钥写进公开日志
         time.sleep(5 * (k + 1))
     raise RuntimeError(f"{url} 取数失败：{err}")
 
 
-def parse_fred(text: str) -> list[tuple[str, float]]:
-    rows = list(csv.reader(io.StringIO(text.strip())))
-    if not rows or len(rows[0]) < 2:
-        raise RuntimeError("FRED 返回格式异常")
-    out = []
-    for r in rows[1:]:
-        if len(r) < 2 or r[1] in ("", "."):
-            continue
-        out.append((r[0], float(r[1])))
-    return out
+def fred_api(code: str, start: str, freq: str | None = None, agg: str | None = None) -> list[tuple[str, float]]:
+    """用 FRED 官方 API 取一个序列；freq="wew" 表示汇总成“截至周三的一周”，agg 为 avg（周均）或 eop（周末值）。"""
+    if not FRED_KEY:
+        raise RuntimeError("缺少 FRED_API_KEY：FRED 要求用免费的 API 密钥取数，请在仓库 Settings → Secrets and variables → Actions 里添加")
+    params = {"series_id": code, "api_key": FRED_KEY, "file_type": "json", "observation_start": start}
+    if freq:
+        params.update({"frequency": freq, "aggregation_method": agg})
+    obs = get(FRED_API, params).json().get("observations", [])
+    return [(o["date"], float(o["value"])) for o in obs if o.get("value") not in (None, "", ".")]
 
 
 def fred(code: str, fam: str | None, start: str = START) -> list[tuple[str, float]]:
-    params = {"id": code, "cosd": start}
-    if fam:
-        params.update({"fq": WEEKLY_WED, "fam": fam})
-    s = parse_fred(get("https://fred.stlouisfed.org/graph/fredgraph.csv", params).text)
+    # 美联储资产、TGA 本身就是周三的周度数据，不用再汇总；日度序列汇总成截至周三的一周；NFCI（周五）取原始值
+    freq = "wew" if fam and code not in ("WALCL", "WTREGEN") else None
+    s = fred_api(code, start, freq, fam)
     if len(s) < 100:
         raise RuntimeError(f"FRED {code} 只有 {len(s)} 行，疑似异常")
     return s
@@ -155,7 +156,7 @@ def build_cot() -> list[list[str]]:
 
 
 def fred_daily(code: str, start: str = "2018-03-01") -> dict[str, float]:
-    return dict(parse_fred(get("https://fred.stlouisfed.org/graph/fredgraph.csv", {"id": code, "cosd": start}).text))
+    return dict(fred_api(code, start))
 
 
 def funding_spread() -> dict[str, float]:

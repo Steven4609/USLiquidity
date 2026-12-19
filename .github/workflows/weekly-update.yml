@@ -40,6 +40,8 @@ jobs:
         run: pip install requests
 
       - name: Fetch data and compute
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}   # FRED 的免费 API 密钥，在仓库 Settings → Secrets and variables → Actions 里添加
         run: python scripts/update_weekly.py ${{ inputs.check && '--check' || '' }}
 
       - name: Save results to the repository

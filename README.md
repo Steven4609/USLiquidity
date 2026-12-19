@@ -39,5 +39,6 @@
   - 网页右上角 **更新** 按钮：第一次点会弹出设置窗口，按里面的步骤生成一个只授权给本仓库的令牌（Actions：Read and write；Contents：Read-only），粘贴保存。令牌只存在当前设备的浏览器里，不会上传；电脑和手机各设置一次。之后点 **更新** 即启动取数，完成后页面自动刷新；没有新数据时会提示“已是最新”。
   - 或者不用令牌：Actions → 左侧 **Weekly update** → 右侧 **Run workflow**（勾选 check 只测试数据源，不写数据）。
 - **把数据下载到电脑**：点进任意 CSV → 右上角下载按钮。
+- **FRED API 密钥**：FRED 只允许用免费的 API 密钥取数（直接下载 CSV 会被拒绝，返回 403）。密钥保存在仓库 **Settings → Secrets and variables → Actions** 的 `FRED_API_KEY`，不会出现在代码和日志里。如果日志提示缺少密钥或密钥无效，到 https://fredaccount.stlouisfed.org/apikeys 重新申请，再在同一位置更新 `FRED_API_KEY`。
 
 数据来源：FRED（圣路易斯联储）、CFTC。仅供个人参考，不构成投资建议。
