@@ -1,7 +1,7 @@
 {
  "date": "2026-12-16",
- "cot_date": "2026-12-16",
- "updated": "2026-12-23 15:31 UTC",
+ "cot_date": "2026-12-21",
+ "updated": "2026-12-24 01:04 UTC",
  "fed_assets_bn": 6750.0,
  "tga_bn": 850.0,
  "rrp_bn": 3.0,
@@ -15,8 +15,8 @@
  "sofr_iorb_max_bp": 5.0,
  "spy_offex_short_pct": 46.9,
  "qqq_offex_short_pct": 55.8,
- "es_am_pct": 33.6,
- "es_lev_pct": -6.7,
- "nq_am_pct": 21.9,
- "nq_lev_pct": 2.0
+ "es_am_pct": 48.0,
+ "es_lev_pct": -20.1,
+ "nq_am_pct": 28.1,
+ "nq_lev_pct": -3.8
 }
